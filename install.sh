@@ -2,7 +2,7 @@
 # InkyDocker also embeds this installer and a Git bundle in its Pi download.
 set -euo pipefail
 
-RPIINKY_REVISION=0a81d8be86c6b1150471dc51074e2f08d0780bfe
+RPIINKY_REVISION=70d508e3df5c29d61139044e422a68a71a032f4d
 INKY_VERSION=2.7.1
 origin=https://github.com/Andersoersted/rpiinky.git
 app=/opt/rpiinky
@@ -10,6 +10,22 @@ if [ "$(id -u)" != 0 ] || ! command -v raspi-config >/dev/null; then
     echo "Run as root on Raspberry Pi OS Lite (64-bit)." >&2
     exit 1
 fi
+managed=0
+setup_key=${INKY_PAIRING_TOKEN:-}
+setup_url=${INKY_HUB_URL:-}
+if [[ "$setup_key" == pair_* ]]; then
+    managed=1
+fi
+progress() {
+    if [ "$managed" = 1 ]; then
+        printf 'X-Inky-Key: %s\n' "$setup_key" | curl -fsS --max-time 10 --retry 1 \
+            --header @- --header 'Content-Type: application/json' \
+            --data "{\"phase\":\"$1\"}" "$setup_url/api/v1/pi/check-in" >/dev/null || \
+            echo "Could not report setup progress. Check the hub URL and network." >&2
+    fi
+}
+trap 'progress install_error' ERR
+progress installing
 if ! command -v git >/dev/null; then
     apt-get update
     DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates git
@@ -58,13 +74,14 @@ if [ -n "${INKY_HUB_URL:-}" ] && [ -n "${INKY_PAIRING_TOKEN:-}" ]; then
     unset INKY_PAIRING_TOKEN INKY_HUB_URL INKY_FRIENDLY_NAME INKY_AUTO_ADOPT
 fi
 
-INKY_PROVISION=1 bash "$app/install.sh"
+INKY_MANAGED=$managed INKY_PROVISION=1 bash "$app/install.sh"
 test "$("$app/venv/bin/python" -c 'from importlib.metadata import version; print(version("inky"))')" = "$INKY_VERSION"
 if [ -f "$work/config.env" ]; then
     install -d -m 700 /etc/inky-node
     install -m 600 "$work/config.env" /etc/inky-node/config.env
 fi
 echo "Verified Pimoroni Inky $INKY_VERSION."
+progress rebooting
 if [ "${INKY_DEFER_REBOOT:-0}" != 1 ]; then
     reboot
 fi
