@@ -4,4 +4,4 @@
 
 The sibling InkyDocker project's `build_pi_setup.py` embeds the signed manifest digest, release public key and manager digest. The installer checks the manager before execution. The manager verifies the manifest and armhf or arm64 archive and installs the pinned Python wheels offline. Use the same private signing key for future updates and keep it outside all three checkouts.
 
-Run `bash -n install.sh` and `python3 -m unittest -v` here. Run the package and end-to-end checks from the sibling hub and agent projects.
+Run `bash -n install.sh` and `python3 -m unittest -v` here. Test both Pi packages (`armhf` and `arm64`) against the same x86-64 Docker hub (`linux/amd64`). Only the display app needs ARM builds.
