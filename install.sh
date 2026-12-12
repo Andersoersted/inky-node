@@ -2,7 +2,7 @@
 # InkyDocker also embeds this installer and a Git bundle in its Pi download.
 set -euo pipefail
 
-RPIINKY_REVISION=70d508e3df5c29d61139044e422a68a71a032f4d
+RPIINKY_REVISION=1ac63df16a097bad1aa5dcc5d2e68c07e111945e
 INKY_VERSION=2.7.1
 origin=https://github.com/Andersoersted/rpiinky.git
 app=/opt/rpiinky
